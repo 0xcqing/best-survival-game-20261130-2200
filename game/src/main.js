@@ -11,151 +11,150 @@ import { setupShotScene } from './shots.js';
 import { initAudio, playSound } from './audio.js';
 import { RECIPES, craftItem } from './crafting.js';
 
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+const canvasElement = document.getElementById('gameCanvas');
+const drawingContext = canvasElement.getContext('2d');
 
-// Fit the canvas to the window so HUD and camera adapt to any capture size.
 function fitCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  CONFIG.CANVAS_WIDTH = canvas.width;
-  CONFIG.CANVAS_HEIGHT = canvas.height;
+  canvasElement.width = window.innerWidth;
+  canvasElement.height = window.innerHeight;
+  CONFIG.CANVAS_WIDTH = canvasElement.width;
+  CONFIG.CANVAS_HEIGHT = canvasElement.height;
 }
+
 fitCanvas();
 window.addEventListener('resize', fitCanvas);
 
-const seed = 1;
-const world = new World(seed);
-const player = new Player(CONFIG.WORLD_WIDTH / 2, CONFIG.WORLD_HEIGHT / 2);
-const creatureManager = new CreatureManager(seed);
-const dayCycle = new DayCycle();
-const camera = new Camera();
+const simulationSeed = 1;
+const gameWorld = new World(simulationSeed);
+const playerEntity = new Player(CONFIG.WORLD_WIDTH / 2, CONFIG.WORLD_HEIGHT / 2);
+const creatureSys = new CreatureManager(simulationSeed);
+const sunCycle = new DayCycle();
+const viewCamera = new Camera();
 
-input.init(canvas);
+input.init(canvasElement);
 
-let gameState = 'title'; // 'title' | 'playing' | 'gameover'
-let craftingOpen = false;
+let currentGameState = 'title';
+let isCraftingActive = false;
 
-// Handle shot setup
-const urlParams = new URLSearchParams(window.location.search);
-setupShotScene(urlParams, player, world, creatureManager, dayCycle, camera, (state) => {
-  gameState = state;
+const queryParameters = new URLSearchParams(window.location.search);
+setupShotScene(queryParameters, playerEntity, gameWorld, creatureSys, sunCycle, viewCamera, (newState) => {
+  currentGameState = newState;
 });
 
-if (urlParams.has('shot')) {
-  writeShotStats(ctx, world, player, creatureManager, dayCycle, camera, gameState, craftingOpen, urlParams);
+if (queryParameters.has('shot')) {
+  writeShotStats(drawingContext, gameWorld, playerEntity, creatureSys, sunCycle, viewCamera, currentGameState, isCraftingActive, queryParameters);
 }
 
-let lastTime = performance.now();
+let previousTimestamp = performance.now();
 
-function gameLoop(now) {
-  const dt = Math.min(0.1, (now - lastTime) / 1000);
-  lastTime = now;
+function runGameLoop(timestamp) {
+  const deltaTime = Math.min(0.1, (timestamp - previousTimestamp) / 1000);
+  previousTimestamp = timestamp;
 
-  // Handle inputs
   if (input.keysPressed['Enter'] || input.mouse.clicked) {
     initAudio();
-    if (gameState === 'title') {
-      gameState = 'playing';
+    if (currentGameState === 'title') {
+      currentGameState = 'playing';
     }
   }
 
-  if (input.keysPressed['KeyR'] && gameState === 'gameover') {
+  if (input.keysPressed['KeyR'] && currentGameState === 'gameover') {
     window.location.reload();
   }
 
   if (input.keysPressed['KeyE']) {
-    craftingOpen = !craftingOpen;
+    isCraftingActive = !isCraftingActive;
   }
 
-  // Hotbar selection 1-9
-  for (let i = 1; i <= 9; i++) {
-    if (input.keysPressed[`Digit${i}`]) {
-      player.inventory.selectedSlot = i - 1;
+  for (let slotIdx = 1; slotIdx <= 9; slotIdx++) {
+    if (input.keysPressed[`Digit${slotIdx}`]) {
+      playerEntity.inventory.selectedSlot = slotIdx - 1;
     }
   }
 
-  // Crafting via 1-4 keys when crafting menu open
-  if (craftingOpen) {
-    for (let i = 1; i <= RECIPES.length; i++) {
-      if (input.keysPressed[`Digit${i}`] || input.keysPressed[`Numpad${i}`]) {
-        craftItem(player.inventory, RECIPES[i - 1]);
+  if (isCraftingActive) {
+    for (let recipeIdx = 1; recipeIdx <= RECIPES.length; recipeIdx++) {
+      if (input.keysPressed[`Digit${recipeIdx}`] || input.keysPressed[`Numpad${recipeIdx}`]) {
+        craftItem(playerEntity.inventory, RECIPES[recipeIdx - 1]);
         playSound('craft');
       }
     }
   }
 
-  // Mouse click interaction (gather / attack / place)
-  if (input.mouse.clicked && gameState === 'playing' && !craftingOpen) {
-    const mouseWorld = camera.toWorld(input.mouse.x, input.mouse.y);
-    player.interact(world, mouseWorld);
+  if (input.mouse.clicked && currentGameState === 'playing' && !isCraftingActive) {
+    const worldCoords = viewCamera.toWorld(input.mouse.x, input.mouse.y);
+    playerEntity.interact(gameWorld, worldCoords);
   }
 
-  // Game updates
-  if (gameState === 'playing') {
-    dayCycle.update(dt);
-    player.update(input, dt, world, creatureManager.creatures);
-    creatureManager.update(dt, player, dayCycle, world);
-    camera.update(player, input.mouse, dt);
+  if (currentGameState === 'playing') {
+    if (!queryParameters.has('shot')) {
+      sunCycle.update(deltaTime);
+      playerEntity.update(input, deltaTime, gameWorld, creatureSys.creatures);
+      creatureSys.update(deltaTime, playerEntity, sunCycle, gameWorld);
+    }
+    viewCamera.update(playerEntity, input.mouse, deltaTime);
 
-    if (player.health <= 0) {
-      gameState = 'gameover';
+    if (playerEntity.health <= 0) {
+      currentGameState = 'gameover';
     }
   }
 
-  // Rendering
-  renderGame(ctx, world, player, creatureManager, dayCycle, camera);
-  renderHUD(ctx, player, dayCycle, gameState, craftingOpen);
+  renderGame(drawingContext, gameWorld, playerEntity, creatureSys, sunCycle, viewCamera);
+  renderHUD(drawingContext, playerEntity, sunCycle, currentGameState, isCraftingActive);
 
-  if (urlParams.has('shot')) {
-    writeShotStats(ctx, world, player, creatureManager, dayCycle, camera, gameState, craftingOpen, urlParams);
+  if (queryParameters.has('shot')) {
+    writeShotStats(drawingContext, gameWorld, playerEntity, creatureSys, sunCycle, viewCamera, currentGameState, isCraftingActive, queryParameters);
   }
 
   input.clearFrame();
-  requestAnimationFrame(gameLoop);
+  requestAnimationFrame(runGameLoop);
 }
 
-// Render the current frame into the stats div: luminance of the central 80%,
-// plus a JPEG data URL of the frame when fmt=jpg (for the screenshot tool).
 function writeShotStats(ctx, world, player, creatureManager, dayCycle, camera, gameState, craftingOpen, urlParams) {
   renderGame(ctx, world, player, creatureManager, dayCycle, camera);
   renderHUD(ctx, player, dayCycle, gameState, craftingOpen);
-  const w = ctx.canvas.width;
-  const h = ctx.canvas.height;
-  const sx = Math.floor(w * 0.1);
-  const sy = Math.floor(h * 0.1);
-  const sw = Math.floor(w * 0.8);
-  const sh = Math.floor(h * 0.8);
-  const imgData = ctx.getImageData(sx, sy, sw, sh);
-  const data = imgData.data;
-  let totalLuma = 0;
-  let countAbove60 = 0;
-  const totalPixels = data.length / 4;
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i];
-    const g = data[i+1];
-    const b = data[i+2];
-    const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-    totalLuma += luma;
-    if (luma >= 60) countAbove60++;
-  }
-  const meanLuma = totalLuma / totalPixels;
-  const pctAbove60 = countAbove60 / totalPixels;
+  
+  const width = ctx.canvas.width;
+  const height = ctx.canvas.height;
+  const regionX = Math.floor(width * 0.1);
+  const regionY = Math.floor(height * 0.1);
+  const regionW = Math.floor(width * 0.8);
+  const regionH = Math.floor(height * 0.8);
+  
+  const pixelData = ctx.getImageData(regionX, regionY, regionW, regionH).data;
+  let accumulatedLuma = 0;
+  let brightPixelCount = 0;
+  const totalPixels = pixelData.length / 4;
 
-  const stats = { meanLuma, pctAbove60, shot: urlParams.get('shot') };
+  for (let idx = 0; idx < pixelData.length; idx += 4) {
+    const red = pixelData[idx];
+    const green = pixelData[idx + 1];
+    const blue = pixelData[idx + 2];
+    const luminance = 0.299 * red + 0.587 * green + 0.114 * blue;
+    accumulatedLuma += luminance;
+    if (luminance >= 60) {
+      brightPixelCount++;
+    }
+  }
+
+  const meanLuma = accumulatedLuma / totalPixels;
+  const pctAbove60 = brightPixelCount / totalPixels;
+
+  const statsPayload = { meanLuma, pctAbove60, shot: urlParams.get('shot') };
   if (urlParams.get('fmt') === 'jpg') {
-    const q = Math.min(0.95, Math.max(0.3, parseFloat(urlParams.get('q') || '0.85')));
-    stats.jpeg = ctx.canvas.toDataURL('image/jpeg', q);
+    const qualityParam = parseFloat(urlParams.get('q') || '0.85');
+    const clampedQuality = Math.min(0.95, Math.max(0.3, qualityParam));
+    statsPayload.jpeg = ctx.canvas.toDataURL('image/jpeg', clampedQuality);
   }
 
-  let statsEl = document.getElementById('luma-stats');
-  if (!statsEl) {
-    statsEl = document.createElement('div');
-    statsEl.id = 'luma-stats';
-    statsEl.style.display = 'none';
-    document.body.appendChild(statsEl);
+  let statsDom = document.getElementById('luma-stats');
+  if (!statsDom) {
+    statsDom = document.createElement('div');
+    statsDom.id = 'luma-stats';
+    statsDom.style.display = 'none';
+    document.body.appendChild(statsDom);
   }
-  statsEl.textContent = JSON.stringify(stats);
+  statsDom.textContent = JSON.stringify(statsPayload);
 }
 
-requestAnimationFrame(gameLoop);
+requestAnimationFrame(runGameLoop);

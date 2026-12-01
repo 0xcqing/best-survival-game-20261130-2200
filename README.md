@@ -1,57 +1,52 @@
-# AETHELGARD — Survival in the Untamed Wilds
+# AETHELGARD: Survival in the Untamed Wilds
 
-An original 2D top-down survival game, built for the
-[make.fun best-survival-game bounty](https://make.fun/c/best-survival-game-20261130-2200).
+A top-down 2D survival experience crafted for the [make.fun best-survival-game bounty](https://make.fun/c/best-survival-game-20261130-2200).
 
-Gather wood, stone and berries by day, craft campfires, walls and torches,
-and hold the line against the night predators that come with the dark.
-Health and hunger drain in real time; the day-night cycle changes what is safe;
-the campfire light is the only thing between you and the eyes in the dark.
+Survive the harsh wilderness by gathering vital resources (wood, stone, berries) by day, establishing defensive structures and campfires, and fighting off relentless predators when night falls. Manage health, hunger, and lighting to stay alive.
 
-## Play
+## How to Play
 
+Start the local server:
 ```bash
-node serve.ts          # serves game/ on http://localhost:8080
+node serve.ts
+```
+Then navigate to `http://localhost:8080` in your desktop browser.
+
+### Controls
+- **WASD / Arrow Keys** — Movement
+- **Mouse** — Gather resources, attack, and place structures
+- **E** — Toggle crafting menu
+- **1–9** — Select hotbar items / craft recipes
+
+## Hand-In & Packaging
+
+Package the game and generate submission dossiers via `main.ts`:
+```bash
+$env:MAKEFUN_OUTPUT_DIR="out"; node main.ts
 ```
 
-Open http://localhost:8080 in desktop Chrome.
+## Project Architecture
 
-- **WASD / arrows** — move
-- **Mouse** — gather, attack, place structures
-- **E** — crafting menu
-- **1–9** — hotbar
-
-## Hand-in
-
-`main.ts` copies `game/` and `screenshots/` into `$MAKEFUN_OUTPUT_DIR` and writes
-`dossier.json` with the vendored make.fun library (`vendor/makefun-game.ts`):
-
-```bash
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-```
-
-## Structure
-
-| File | Job |
+| File Path | Description |
 | --- | --- |
-| `game/index.html` | page shell, module bootstrap |
-| `game/src/main.js` | game loop, state machine, shot-mode stats |
-| `game/src/config.js` | balance constants |
-| `game/src/world.js` | procedural terrain and resources |
-| `game/src/player.js` | movement, stats, interactions |
-| `game/src/creatures.js` | grazers and night predators |
-| `game/src/daycycle.js` | day-night cycle and lighting |
-| `game/src/items.js` | item definitions |
-| `game/src/inventory.js` | hotbar and inventory |
-| `game/src/crafting.js` | recipes |
-| `game/src/hud.js` | bars, clock, hotbar, crafting UI |
-| `game/src/render.js` | world, entities, light rendering |
-| `game/src/camera.js` | follow camera with lookahead |
-| `game/src/input.js` | keyboard and mouse |
-| `game/src/random.js` | seeded PRNG |
-| `game/src/audio.js` | WebAudio sound synthesis |
-| `game/src/shots.js` | deterministic screenshot scenes |
+| `game/index.html` | HTML document shell and ES module entrypoint |
+| `game/src/main.js` | Main game loop, state management, and luma statistics extraction |
+| `game/src/config.js` | Global tuning constants and game balance parameters |
+| `game/src/world.js` | Procedural terrain generation and resource placement |
+| `game/src/player.js` | Player movement, stats, and interaction handling |
+| `game/src/creatures.js` | AI behavior for grazers and nocturnal predators |
+| `game/src/daycycle.js` | Day-night progression and ambient lighting |
+| `game/src/items.js` | Item definitions and registry |
+| `game/src/inventory.js` | Player inventory and hotbar logic |
+| `game/src/crafting.js` | Crafting recipes and item creation |
+| `game/src/hud.js` | User interface (bars, clock, hotbar, crafting overlay) |
+| `game/src/render.js` | Canvas rendering for world, entities, and lights |
+| `game/src/camera.js` | Smooth follow camera |
+| `game/src/input.js` | Keyboard and mouse input polling |
+| `game/src/random.js` | Seeded pseudo-random number generator |
+| `game/src/audio.js` | Procedural WebAudio sound synthesizer |
+| `game/src/shots.js` | Deterministic scenario setup for screenshot capture |
 
 ## License
 
-MIT
+MIT License.
