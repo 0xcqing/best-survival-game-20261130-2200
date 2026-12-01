@@ -1,5 +1,9 @@
 # AETHELGARD: Survival in the Untamed Wilds
 
+[![make.fun · best-survival-game-20261130-2200](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![rank](https://make.fun/badge/best-survival-game-20261130-2200/0xcqing/best-survival-game-20261130-2200/rank.svg)](https://make.fun/bounty/best-survival-game-20261130-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![reward](https://make.fun/badge/best-survival-game-20261130-2200/0xcqing/best-survival-game-20261130-2200/reward.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+
 A top-down 2D survival experience crafted for the [make.fun best-survival-game bounty](https://make.fun/c/best-survival-game-20261130-2200).
 
 Survive the harsh wilderness by gathering vital resources (wood, stone, berries) by day, establishing defensive structures and campfires, and fighting off relentless predators when night falls. Manage health, hunger, and lighting to stay alive.
